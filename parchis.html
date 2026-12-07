@@ -1014,6 +1014,30 @@ function shootDice(k, done) {
   if (onBench) standUp(cap, slot, go); else go();
 }
 
+/* ---- informe del juego: apunta la partida terminada (como ajedrez, damas y tres en raya) ---- */
+var BB_GS = 'https://script.google.com/macros/s/AKfycbwD3ErVsz7tg2oEy5-IsHen_tT5K-ayr3jUX_jEcwR0zQ-T0ucWKf1XtZtFUpsU0j0ElQ/exec';
+var parT0 = Date.now(), parMoves = 0, parN = 4;
+function parWho() {
+  try { var w = JSON.parse(localStorage.getItem('bb_player') || 'null') || {}; return { name: String(w.name || '').trim(), num: String(w.num || '').replace(/\D/g, '').slice(0, 2), team: String(w.team || '') }; }
+  catch (e) { return { name: '', num: '', team: '' }; }
+}
+function parDev() {
+  try { var d = localStorage.getItem('bb_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('bb_dev', d); } return d; }
+  catch (e) { return 'sin-memoria'; }
+}
+function regPar(k) {
+  try {
+    var w = parWho(), prueba = false;
+    try { prueba = localStorage.getItem('bb_prueba') === '1'; } catch (e) { }
+    var nrm = function (t) { return String(t || '').trim().toLowerCase(); };
+    if (nrm(w.name) === 'chico' && String(w.num) === '8' && nrm(w.team) === 'bb') prueba = true;
+    if (prueba) return;
+    var jug = [];
+    if (w.name) jug.push({ n: w.name, u: w.num, q: w.team, c: '', g: 0 });
+    var body = { action: 'juegoOtrosRegistro', dev: parDev(), clave: parDev() + '-' + parT0, juego: 'Parchís', modo: 'tablet', resultado: 'victoria', ganador: NAM[k], jugadas: parMoves, segundos: Math.round((Date.now() - parT0) / 1000), jugadores: jug };
+    fetch(BB_GS, { method: 'POST', redirect: 'follow', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' } }).then(function (r) { return r.json(); }).catch(function () { });
+  } catch (e) { }
+}
 function startCeleb(k) {
   celeb = performance.now(); crowdCheer(1); applause();
   var cols = [0xe53935, 0x1e88e5, 0x43a047, 0xfdd835, 0xffffff, 0xff6d00];
@@ -1032,6 +1056,7 @@ function setMarkers() {
   movable.forEach(function (j) { var m = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 10), new THREE.MeshBasicMaterial({ color: 0xffeb3b })); m.rotation.x = Math.PI; mkG.add(m); markers.push({ m: m, f: F[k][j] }); });
 }
 function start(n) {
+  parT0 = Date.now(); parMoves = 0; parN = n;
   act = n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3]; actTeams = act.slice(); paintBoard();
   P = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; tn = 0; val = 0; bonus = 0; six = 0; rep = 0; anims.length = 0; clearTempAll();
   buildFigs(); clearDice(); celeb = 0; celebTeam = -1; focus = null; baskets.forEach(function (b) { b.g.visible = false; }); confetti.forEach(function (c) { tempG.remove(c.m); }); confetti = []; phase = 'roll'; $('dice').textContent = '–'; hmClose(); $('end').style.display = 'none'; msg('Te toca: tira el triple.'); setMarkers(); ui();
@@ -1060,7 +1085,7 @@ function afterMove(k, j, np, from) {
         var vf = F[vo][vq]; vf.userData.busy = 1; burst(vf.position.x, vf.position.z, COL[vo]); placeAll2(k, j); toBench(vo, vq, function () { vf.userData.busy = 0; fin(); }); return; } } }
   placeAll2(k, j); fin();
   function fin() {
-    if (P[k].every(function (q) { return q === 72; })) { phase = 'end'; startCeleb(k); $('endTitle').textContent = '🏆 Gana el equipo ' + NAM[k]; $('endText').textContent = '¡Enhorabuena!'; $('end').style.display = 'flex'; msg('Fin de la partida.'); return; }
+    if (P[k].every(function (q) { return q === 72; })) { phase = 'end'; startCeleb(k); regPar(k); $('endTitle').textContent = '🏆 Gana el equipo ' + NAM[k]; $('endText').textContent = '¡Enhorabuena!'; $('end').style.display = 'flex'; msg('Fin de la partida.'); return; }
     if (gain) { movable = list(k, gain); if (movable.length) { bonus = gain; $('dice').textContent = gain; phase = 'pick'; setMarkers(); msg(txt); return; } }
     rep ? again() : next();
   }
@@ -1068,7 +1093,7 @@ function afterMove(k, j, np, from) {
 function placeAll2(k, j) { placeAll(); }
 function doMove(j) {
   var k = act[tn], v = bonus || val, p = P[k][j], np = p === 0 ? 1 : p + v, f = F[k][j];
-  phase = 'wait'; setMarkers(); bonus = 0;
+  phase = 'wait'; setMarkers(); bonus = 0; parMoves++;
   P[k][j] = np;
   var pts = [], q;
   if (p === 0) {
