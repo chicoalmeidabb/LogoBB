@@ -1,4 +1,4 @@
-const CACHE = 'badajoz3d-v292';
+const CACHE = 'badajoz3d-v295';
 const FILES = ['./', './index.html', './ajedrez.html', './damas.html', './tresenraya.html', './parchis.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
