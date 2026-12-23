@@ -580,7 +580,7 @@ if (typeof module !== 'undefined') module.exports = Chess;
   function ball(r, color, x, y, z, parent) {
     var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), mat(color)); m.position.set(x, y, z); parent.add(m); return m;
   }
-  var SCALE = { p: 0.8, n: 0.95, b: 1.0, r: 1.0, q: 1.1, k: 1.18 };
+  var SCALE = { p: 0.88, n: 1.04, b: 1.1, r: 1.1, q: 1.26, k: 1.36 };
 
   function makeFigure(type, color) {
     var T = TEAM[color], root = new THREE.Group(), body = new THREE.Group();
@@ -647,28 +647,35 @@ if (typeof module !== 'undefined') module.exports = Chess;
       box(0.015, 0.2, 0.2, T.trim, 0, topY + 0.14, 0, body);
       ball(0.04, GOLD, 0, topY + 0.32, 0, body);
     } else if (type === 'q') {
-      // vestido y corona
+      // vestido con cinturón dorado, collar de perlas y corona alta con joyas rojas
       cone(0.27, 0.42, T.cape, 0, yb + 0.28, 0, body, 16);
-      cyl(0.13, 0.13, 0.06, GOLD, 0, topY + 0.02, 0, body, 14);
+      cyl(0.135, 0.135, 0.04, GOLD, 0, yb + 0.30, 0, body, 16);
+      ball(0.04, 0xe53935, 0, yb + 0.30, 0.13, body);
+      cyl(0.17, 0.19, 0.05, 0xfff3f6, 0, yb + 0.665, 0, body, 16);
+      cyl(0.14, 0.14, 0.07, GOLD, 0, topY + 0.02, 0, body, 16);
       for (var q2 = 0; q2 < 7; q2++) {
         var aq = q2 / 7 * Math.PI * 2;
-        cone(0.035, 0.14, GOLD, Math.sin(aq) * 0.12, topY + 0.12, Math.cos(aq) * 0.12, body, 6);
-        ball(0.022, 0xe53935, Math.sin(aq) * 0.12, topY + 0.2, Math.cos(aq) * 0.12, body);
+        cone(0.05, 0.2, GOLD, Math.sin(aq) * 0.13, topY + 0.15, Math.cos(aq) * 0.13, body, 6);
+        ball(0.036, 0xe53935, Math.sin(aq) * 0.13, topY + 0.27, Math.cos(aq) * 0.13, body);
       }
+      ball(0.045, 0xff4081, 0, topY + 0.1, 0.05, body);
     } else if (type === 'k') {
-      // capa real, corona y cruz
+      // capa real con cuello de armiño, corona grande y cruz grande
       var cp = cyl(0.19, 0.26, 0.5, T.cape, 0, yb + 0.36, -0.1, body, 4); cp.rotation.y = Math.PI / 4;
-      cyl(0.13, 0.13, 0.07, GOLD, 0, topY + 0.02, 0, body, 14);
+      cyl(0.2, 0.22, 0.06, 0xffffff, 0, yb + 0.665, 0, body, 16);
+      cyl(0.14, 0.14, 0.08, GOLD, 0, topY + 0.02, 0, body, 16);
+      ball(0.03, 0xe53935, 0, topY + 0.02, 0.14, body);
       for (var k2 = 0; k2 < 5; k2++) {
         var ak = k2 / 5 * Math.PI * 2;
-        cone(0.04, 0.12, GOLD, Math.sin(ak) * 0.12, topY + 0.11, Math.cos(ak) * 0.12, body, 6);
+        cone(0.06, 0.17, GOLD, Math.sin(ak) * 0.13, topY + 0.14, Math.cos(ak) * 0.13, body, 6);
       }
-      box(0.04, 0.16, 0.04, GOLD, 0, topY + 0.2, 0, body); box(0.12, 0.04, 0.04, GOLD, 0, topY + 0.24, 0, body);
+      box(0.07, 0.3, 0.07, GOLD, 0, topY + 0.3, 0, body); box(0.2, 0.07, 0.07, GOLD, 0, topY + 0.36, 0, body);
     }
     var s = SCALE[type]; body.scale.set(s, s, s);
     root.rotation.y = color === 'w' ? Math.PI : 0;
-    var hit = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.25 * s, 8), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.y = 0.6 * s; root.add(hit);
+    var hs = Math.min(s, 1.1);   // la zona de toque no crece con rey y reina, para no tapar a los peones de delante
+    var hit = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.25 * hs, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 0.6 * hs; root.add(hit);
     root.userData = { type: type, color: color, hit: hit, body: body, legs: legsP, arms: armsP, rest: root.rotation.y };
     return root;
   }
